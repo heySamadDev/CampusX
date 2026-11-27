@@ -1,8 +1,14 @@
 import express from "express";
+import authRoutes from "./routes/authRoutes.js";
+import errorHandler from "./middleware/errorHandler.js";
+import eventRoutes from "./routes/eventRoutes.js";
 
 const app = express();
 
 app.use(express.json());
+
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/events", eventRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -10,5 +16,7 @@ app.get("/health", (req, res) => {
     message: "CampusX API is running",
   });
 });
+
+app.use(errorHandler);
 
 export default app;
