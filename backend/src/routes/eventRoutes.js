@@ -4,6 +4,10 @@ import { authorizeRoles } from "../middleware/authorize.js";
 import {
   createEventController,
   getApprovedEventsController,
+  getPendingEventsController,
+  approveEventController,
+  rejectEventController,
+  resubmitEventController,
 } from "../controllers/eventController.js";
 
 const router = Router();
@@ -15,5 +19,29 @@ router.post(
   createEventController,
 );
 router.get("/", getApprovedEventsController);
+router.get(
+  "/pending",
+  authenticate,
+  authorizeRoles("admin"),
+  getPendingEventsController,
+);
+router.patch(
+  "/:eventId/approve",
+  authenticate,
+  authorizeRoles("admin"),
+  approveEventController,
+);
+router.patch(
+  "/:eventId/reject",
+  authenticate,
+  authorizeRoles("admin"),
+  rejectEventController,
+);
+router.patch(
+  "/:eventId/resubmit",
+  authenticate,
+  authorizeRoles("organizer"),
+  resubmitEventController,
+);
 
 export default router;

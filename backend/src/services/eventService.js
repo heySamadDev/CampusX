@@ -2,9 +2,14 @@ import AppError from "../utils/AppError.js";
 import {
   createEvent,
   findApprovedEvents,
+  findPendingEvents,
+  findEventById,
+  approvePendingEvent,
+  rejectPendingEvent,
+  resubmitRejectedEvent,
 } from "../repositories/eventRepository.js";
 
-export const createEventService = async (eventData, organizerId) => {
+const validateEventFields = (eventData) => {
   if (
     typeof eventData !== "object" ||
     eventData === null ||
@@ -63,21 +68,115 @@ export const createEventService = async (eventData, organizerId) => {
     throw new AppError(400, "Capacity must be a positive integer");
   }
 
-  const newEventData = {
+  return {
     title: normalizedTitle,
     description: normalizedDescription,
     startDate: parsedStartDate,
     endDate: parsedEndDate,
     capacity,
+  };
+};
+
+export const createEventService = async (eventData, organizerId) => {
+  const validatedFields = validateEventFields(eventData);
+
+  const newEventData = {
+    ...validatedFields,
     organizer: organizerId,
     status: "pending",
   };
 
-  const newEvent = await createEvent(newEventData);
-
-  return newEvent;
+  return await createEvent(newEventData);
 };
 
 export const getApprovedEventsService = async () => {
   return await findApprovedEvents();
+};
+
+export const getPendingEventsService = async () => {
+  return await findPendingEvents();
+};
+
+export const getEventForReviewService = async (eventId) => {
+  if (typeof eventId !== "string" || !/^[a-fA-F0-9]{24}$/.test(eventId)) {
+    throw new AppError(400, "Invalid event ID");
+  }
+
+  const result = await findEventById(eventId);
+
+  if (!result) {
+    throw new AppError(404, "Event not found");
+  }
+
+  return result;
+};
+
+export const approveEventService = async (eventId) => {
+  const event = await getEventForReviewService(eventId);
+
+  if (event.status !== "pending") {
+    throw new AppError(409, "Only pending events can be approved");
+  }
+
+  const updatedEvent = await approvePendingEvent(eventId);
+  if (!updatedEvent) {
+    throw new AppError(409, "Event is no longer pending");
+  }
+
+  return updatedEvent;
+};
+
+export const rejectEventService = async (eventId, reason) => {
+  if (typeof reason !== "string" || !reason.trim()) {
+    throw new AppError(400, "Rejection reason is required");
+  }
+
+  const normalizedReason = reason.trim();
+
+  const event = await getEventForReviewService(eventId);
+
+  if (event.status !== "pending") {
+    throw new AppError(409, "Only pending events can be rejected");
+  }
+
+  const updatedEvent = await rejectPendingEvent(eventId, normalizedReason);
+
+  if (!updatedEvent) {
+    throw new AppError(409, "Event is no longer pending");
+  }
+
+  return updatedEvent;
+};
+
+export const resubmitEventService = async (eventId, organizerId, eventData) => {
+  const event = await getEventForReviewService(eventId);
+
+  if (organizerId !== event.organizer.toString()) {
+    throw new AppError(403, "You can only resubmit your own events");
+  }
+
+  if (event.rejectionCount >= 3) {
+    throw new AppError(
+      409,
+      "Event cannot be resubmitted after three rejections",
+    );
+  }
+
+  if (event.status !== "rejected") {
+    throw new AppError(409, "Only rejected events can be resubmitted");
+  }
+
+  const validatedFields = validateEventFields(eventData);
+
+  const updatedEvent = await resubmitRejectedEvent(
+    eventId,
+    organizerId,
+    validatedFields,
+  );
+
+  if (!updatedEvent) {
+    throw new AppError(409, "Event is no longer eligible for resubmission");
+  }
+
+  return updatedEvent;
 };

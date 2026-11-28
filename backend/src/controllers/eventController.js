@@ -2,6 +2,10 @@ import ApiResponse from "../utils/ApiResponse.js";
 import {
   createEventService,
   getApprovedEventsService,
+  getPendingEventsService,
+  approveEventService,
+  rejectEventService,
+  resubmitEventService,
 } from "../services/eventService.js";
 
 export const createEventController = async (req, res) => {
@@ -21,4 +25,45 @@ export const getApprovedEventsController = async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(data, "Approved events fetched successfully"));
+};
+
+export const getPendingEventsController = async (req, res) => {
+  const data = await getPendingEventsService();
+
+  return res
+    .status(200)
+    .json(new ApiResponse(data, "Pending events fetched successfully"));
+};
+
+export const approveEventController = async (req, res) => {
+  const eventId = req.params.eventId;
+
+  const data = await approveEventService(eventId);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(data, "Event approved successfully"));
+};
+
+export const rejectEventController = async (req, res) => {
+  const eventId = req.params.eventId;
+  const reason = req.body?.reason;
+
+  const data = await rejectEventService(eventId, reason);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(data, "Event rejected successfully"));
+};
+
+export const resubmitEventController = async (req, res) => {
+  const eventId = req.params.eventId;
+  const organizerId = req.user.id;
+  const eventData = req.body;
+
+  const data = await resubmitEventService(eventId, organizerId, eventData);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(data, "Event resubmitted for approval"));
 };
