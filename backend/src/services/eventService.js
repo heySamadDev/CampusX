@@ -97,12 +97,15 @@ export const getPendingEventsService = async () => {
   return await findPendingEvents();
 };
 
-export const getEventForReviewService = async (eventId) => {
+export const getEventForReviewService = async (
+  eventId,
+  findById = findEventById,
+) => {
   if (typeof eventId !== "string" || !/^[a-fA-F0-9]{24}$/.test(eventId)) {
     throw new AppError(400, "Invalid event ID");
   }
 
-  const result = await findEventById(eventId);
+  const result = await findById(eventId);
 
   if (!result) {
     throw new AppError(404, "Event not found");
@@ -126,20 +129,25 @@ export const approveEventService = async (eventId) => {
   return updatedEvent;
 };
 
-export const rejectEventService = async (eventId, reason) => {
+export const rejectEventService = async (
+  eventId,
+  reason,
+  getEventForReview = getEventForReviewService,
+  rejectPending = rejectPendingEvent,
+) => {
   if (typeof reason !== "string" || !reason.trim()) {
     throw new AppError(400, "Rejection reason is required");
   }
 
   const normalizedReason = reason.trim();
 
-  const event = await getEventForReviewService(eventId);
+  const event = await getEventForReview(eventId);
 
   if (event.status !== "pending") {
     throw new AppError(409, "Only pending events can be rejected");
   }
 
-  const updatedEvent = await rejectPendingEvent(eventId, normalizedReason);
+  const updatedEvent = await rejectPending(eventId, normalizedReason);
 
   if (!updatedEvent) {
     throw new AppError(409, "Event is no longer pending");
