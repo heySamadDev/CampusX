@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { Event } from "../../src/models/Event.js";
 import { connectDB } from "../../src/config/db.js";
 import { rejectPendingEvent } from "../../src/repositories/eventRepository.js";
+import { Registration } from "../../src/models/Registration.js";
 
 const testEventData = {
   title: "Integration Test Workshop",
@@ -121,5 +122,44 @@ test("should not reject already approved event", async () => {
     if (createdEvent?._id) {
       await Event.deleteOne({ _id: createdEvent._id });
     }
+  }
+});
+
+test("should create a unique student-event index", async () => {
+  await Registration.init();
+
+  const indexes = await Registration.listIndexes();
+
+  const registrationIndex = indexes.find(
+    (index) => index.key.student === 1 && index.key.event === 1,
+  );
+
+  assert.ok(registrationIndex);
+  assert.equal(registrationIndex.unique, true);
+});
+
+test("should prevent duplicate student-event registrations", async () => {
+  const studentId = new mongoose.Types.ObjectId();
+  const eventId = new mongoose.Types.ObjectId();
+
+  const registrationData = {
+    student: studentId,
+    event: eventId,
+  };
+
+  try {
+    await Registration.init();
+
+    await Registration.create(registrationData);
+
+    await assert.rejects(() => Registration.create(registrationData), {
+      code: 11000,
+    });
+
+    const count = await Registration.countDocuments(registrationData);
+
+    assert.equal(count, 1);
+  } finally {
+    await Registration.deleteMany(registrationData);
   }
 });
