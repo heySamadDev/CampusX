@@ -1,7 +1,9 @@
 import AppError from "../utils/AppError.js";
 
 const errorHandler = (error, req, res, next) => {
-  console.error(error);
+  if (!(error instanceof AppError)) {
+    console.error(error);
+  }
 
   let statusCode;
   let message;

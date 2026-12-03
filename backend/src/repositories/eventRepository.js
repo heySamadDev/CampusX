@@ -80,3 +80,21 @@ export const resubmitRejectedEvent = (eventId, organizerId, updatedFields) => {
     },
   );
 };
+
+export const reserveEventSeat = (eventId, session) => {
+  return Event.findOneAndUpdate(
+    {
+      _id: eventId,
+      status: "approved",
+      endDate: { $gt: new Date() },
+      $expr: { $lt: ["$registeredCount", "$capacity"] },
+    },
+    {
+      $inc: { registeredCount: 1 },
+    },
+    {
+      returnDocument: "after",
+      session,
+    },
+  );
+};

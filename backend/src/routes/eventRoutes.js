@@ -9,6 +9,7 @@ import {
   rejectEventController,
   resubmitEventController,
 } from "../controllers/eventController.js";
+import { registerForEventController } from "../controllers/registrationController.js";
 
 const router = Router();
 
@@ -42,6 +43,12 @@ router.patch(
   authenticate,
   authorizeRoles("organizer"),
   resubmitEventController,
+);
+router.post(
+  "/:eventId/register",
+  authenticate,
+  authorizeRoles("student"),
+  registerForEventController,
 );
 
 export default router;

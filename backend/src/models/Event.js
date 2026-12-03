@@ -34,6 +34,11 @@ const eventSchema = new mongoose.Schema(
         message: "Capacity must be an integer",
       },
     },
+    registeredCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],
