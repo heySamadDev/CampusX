@@ -1,0 +1,3 @@
+**CampusX Backend** is a Node.js, Express.js, and MongoDB REST API for a campus event management platform. It features JWT authentication, role-based authorization, event management, secure student registration and cancellation, MongoDB transactions, concurrency protection, and automated testing.
+
+The backend forms the foundation of CampusX Version 1. React frontend integration, deployment, and advanced features are planned for subsequent development milestones.
