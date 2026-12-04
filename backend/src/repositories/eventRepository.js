@@ -98,3 +98,20 @@ export const reserveEventSeat = (eventId, session) => {
     },
   );
 };
+
+export const releaseEventSeat = (eventId, session) => {
+  return Event.findOneAndUpdate(
+    {
+      _id: eventId,
+      startDate: { $gt: new Date() },
+      registeredCount: { $gt: 0 },
+    },
+    {
+      $inc: { registeredCount: -1 },
+    },
+    {
+      returnDocument: "after",
+      session,
+    },
+  );
+};

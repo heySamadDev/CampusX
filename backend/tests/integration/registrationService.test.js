@@ -4,7 +4,10 @@ import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 import { Event } from "../../src/models/Event.js";
 import { Registration } from "../../src/models/Registration.js";
-import { registerForEventService } from "../../src/services/registrationService.js";
+import {
+  registerForEventService,
+  cancelRegistrationService,
+} from "../../src/services/registrationService.js";
 
 before(async () => {
   if (process.env.NODE_ENV !== "test") {
@@ -495,6 +498,185 @@ test("should rollback seat reservation when registration creation fails", async 
     });
 
     assert.equal(registrationCount, 0);
+  } finally {
+    if (event?._id) {
+      await Registration.deleteMany({ event: event._id });
+      await Event.deleteOne({ _id: event._id });
+    }
+  }
+});
+
+test("should cancel registration and reject duplicate cancellation", async () => {
+  let event;
+
+  try {
+    const studentId = new mongoose.Types.ObjectId();
+    const organizerId = new mongoose.Types.ObjectId();
+
+    event = await Event.create({
+      title: "Registration Cancellation Workshop",
+      description: "Testing student registration cancellation",
+      organizer: organizerId,
+      startDate: new Date(Date.now() + 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      capacity: 2,
+      status: "approved",
+    });
+
+    assert.ok(event);
+    assert.equal(event.registeredCount, 0);
+
+    const eventId = event._id.toString();
+
+    const registration = await registerForEventService(studentId, eventId);
+
+    assert.ok(registration);
+
+    const eventBeforeCancellation = await Event.findById(event._id);
+
+    assert.equal(eventBeforeCancellation.registeredCount, 1);
+
+    const cancelledRegistration = await cancelRegistrationService(
+      studentId,
+      eventId,
+    );
+
+    assert.ok(cancelledRegistration);
+
+    assert.equal(
+      cancelledRegistration._id.toString(),
+      registration._id.toString(),
+    );
+
+    const eventAfterCancellation = await Event.findById(event._id);
+
+    assert.ok(eventAfterCancellation);
+    assert.equal(eventAfterCancellation.registeredCount, 0);
+
+    const registrationCount = await Registration.countDocuments({
+      event: event._id,
+    });
+
+    assert.equal(registrationCount, 0);
+
+    await assert.rejects(cancelRegistrationService(studentId, eventId), {
+      message: "Registration not found",
+    });
+
+    const eventAfterSecondAttempt = await Event.findById(event._id);
+
+    assert.ok(eventAfterSecondAttempt);
+    assert.equal(eventAfterSecondAttempt.registeredCount, 0);
+
+    const finalRegistrationCount = await Registration.countDocuments({
+      event: event._id,
+    });
+
+    assert.equal(finalRegistrationCount, 0);
+  } finally {
+    if (event?._id) {
+      await Registration.deleteMany({ event: event._id });
+      await Event.deleteOne({ _id: event._id });
+    }
+  }
+});
+
+test("should reject cancellation after event has started", async () => {
+  let event;
+
+  try {
+    const studentId = new mongoose.Types.ObjectId();
+    const organizerId = new mongoose.Types.ObjectId();
+
+    event = await Event.create({
+      title: "Ongoing Cancellation Test",
+      description: "Testing cancellation after event start",
+      organizer: organizerId,
+      startDate: new Date(Date.now() - 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 60 * 60 * 1000),
+      capacity: 2,
+      status: "approved",
+    });
+
+    const eventId = event._id.toString();
+
+    const registration = await registerForEventService(studentId, eventId);
+
+    assert.ok(registration);
+
+    await assert.rejects(cancelRegistrationService(studentId, eventId), {
+      message: "Event cancellation is closed",
+    });
+
+    const savedRegistration = await Registration.findOne({
+      student: studentId,
+      event: event._id,
+    });
+
+    assert.ok(savedRegistration);
+
+    const updatedEvent = await Event.findById(event._id);
+
+    assert.ok(updatedEvent);
+    assert.equal(updatedEvent.registeredCount, 1);
+  } finally {
+    if (event?._id) {
+      await Registration.deleteMany({ event: event._id });
+      await Event.deleteOne({ _id: event._id });
+    }
+  }
+});
+
+test("should rollback registration deletion when seat release fails", async () => {
+  let event;
+
+  try {
+    const studentId = new mongoose.Types.ObjectId();
+    const organizerId = new mongoose.Types.ObjectId();
+
+    event = await Event.create({
+      title: "Cancellation Rollback Test",
+      description: "Testing cancellation transaction rollback",
+      organizer: organizerId,
+      startDate: new Date(Date.now() + 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      capacity: 2,
+      registeredCount: 0,
+      status: "approved",
+    });
+
+    const registration = await Registration.create({
+      student: studentId,
+      event: event._id,
+    });
+
+    assert.ok(registration);
+
+    const eventId = event._id.toString();
+
+    await assert.rejects(cancelRegistrationService(studentId, eventId), {
+      message: "Unable to release event seat",
+    });
+
+    const restoredRegistration = await Registration.findById(registration._id);
+
+    assert.ok(restoredRegistration);
+
+    assert.equal(
+      restoredRegistration._id.toString(),
+      registration._id.toString(),
+    );
+
+    const updatedEvent = await Event.findById(event._id);
+
+    assert.ok(updatedEvent);
+    assert.equal(updatedEvent.registeredCount, 0);
+
+    const registrationCount = await Registration.countDocuments({
+      event: event._id,
+    });
+
+    assert.equal(registrationCount, 1);
   } finally {
     if (event?._id) {
       await Registration.deleteMany({ event: event._id });

@@ -454,3 +454,362 @@ test("should prevent overbooking during concurrent HTTP registrations", async ()
     }
   }
 });
+
+test("should reject cancellation without authentication", async () => {
+  const response = await request(app).delete(
+    "/api/v1/events/507f1f77bcf86cd799439011/register",
+  );
+
+  assert.equal(response.status, 401);
+
+  assert.deepEqual(response.body, {
+    success: false,
+    message: "Authentication required",
+  });
+});
+
+test("should reject organizer cancellation with 403", async () => {
+  let organizer;
+
+  try {
+    organizer = await User.create({
+      name: "Cancellation Test Organizer",
+      email: `cancel-organizer-${new mongoose.Types.ObjectId()}@example.com`,
+      passwordHash: "test-placeholder-hash",
+      role: "organizer",
+      isActive: true,
+    });
+
+    const organizerToken = jwt.sign(
+      { sub: organizer._id.toString() },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "10m",
+      },
+    );
+
+    const response = await request(app)
+      .delete("/api/v1/events/507f1f77bcf86cd799439011/register")
+      .set("Authorization", `Bearer ${organizerToken}`);
+
+    assert.equal(response.status, 403);
+
+    assert.deepEqual(response.body, {
+      success: false,
+      message: "Access denied",
+    });
+  } finally {
+    if (organizer?._id) {
+      await User.deleteOne({ _id: organizer._id });
+    }
+  }
+});
+
+test("should cancel student registration and reject a second cancellation", async () => {
+  let student;
+  let event;
+
+  try {
+    student = await User.create({
+      name: "Cancellation Test Student",
+      email: `cancel-student-${new mongoose.Types.ObjectId()}@example.com`,
+      passwordHash: "test-placeholder-hash",
+      role: "student",
+      isActive: true,
+    });
+
+    event = await Event.create({
+      title: "Cancellation API Test Workshop",
+      description: "Testing cancellation through HTTP",
+      organizer: new mongoose.Types.ObjectId(),
+      startDate: new Date(Date.now() + 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      capacity: 2,
+      status: "approved",
+    });
+
+    assert.equal(event.registeredCount, 0);
+
+    const studentToken = jwt.sign(
+      { sub: student._id.toString() },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "10m",
+      },
+    );
+
+    const registrationUrl = `/api/v1/events/${event._id}/register`;
+
+    const registrationResponse = await request(app)
+      .post(registrationUrl)
+      .set("Authorization", `Bearer ${studentToken}`);
+
+    assert.equal(registrationResponse.status, 201);
+
+    const registeredEvent = await Event.findById(event._id);
+
+    assert.ok(registeredEvent);
+    assert.equal(registeredEvent.registeredCount, 1);
+
+    const cancellationResponse = await request(app)
+      .delete(registrationUrl)
+      .set("Authorization", `Bearer ${studentToken}`);
+
+    assert.equal(cancellationResponse.status, 200);
+
+    assert.equal(
+      cancellationResponse.body.message,
+      "Event registration cancelled successfully. Your seat has been released.",
+    );
+
+    assert.equal(
+      cancellationResponse.body.data._id,
+      registrationResponse.body.data._id,
+    );
+
+    assert.equal(
+      cancellationResponse.body.data.student,
+      student._id.toString(),
+    );
+
+    assert.equal(cancellationResponse.body.data.event, event._id.toString());
+
+    const registrationCount = await Registration.countDocuments({
+      event: event._id,
+    });
+
+    assert.equal(registrationCount, 0);
+
+    const eventAfterCancellation = await Event.findById(event._id);
+
+    assert.ok(eventAfterCancellation);
+    assert.equal(eventAfterCancellation.registeredCount, 0);
+
+    const secondCancellationResponse = await request(app)
+      .delete(registrationUrl)
+      .set("Authorization", `Bearer ${studentToken}`);
+
+    assert.equal(secondCancellationResponse.status, 404);
+
+    assert.deepEqual(secondCancellationResponse.body, {
+      success: false,
+      message: "Registration not found",
+    });
+
+    const finalEvent = await Event.findById(event._id);
+
+    assert.ok(finalEvent);
+    assert.equal(finalEvent.registeredCount, 0);
+
+    const finalRegistrationCount = await Registration.countDocuments({
+      event: event._id,
+    });
+
+    assert.equal(finalRegistrationCount, 0);
+  } finally {
+    if (event?._id) {
+      await Registration.deleteMany({ event: event._id });
+      await Event.deleteOne({ _id: event._id });
+    }
+
+    if (student?._id) {
+      await User.deleteOne({ _id: student._id });
+    }
+  }
+});
+
+test("should reject cancellation after event has started with 409", async () => {
+  let student;
+  let event;
+
+  try {
+    student = await User.create({
+      name: "Ongoing Cancellation Test Student",
+      email: `ongoing-cancel-${new mongoose.Types.ObjectId()}@example.com`,
+      passwordHash: "test-placeholder-hash",
+      role: "student",
+      isActive: true,
+    });
+
+    event = await Event.create({
+      title: "Ongoing Event Cancellation Test",
+      description: "Testing cancellation restrictions through HTTP",
+      organizer: new mongoose.Types.ObjectId(),
+      startDate: new Date(Date.now() - 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 60 * 60 * 1000),
+      capacity: 2,
+      status: "approved",
+    });
+
+    const studentToken = jwt.sign(
+      { sub: student._id.toString() },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "10m",
+      },
+    );
+
+    const registrationUrl = `/api/v1/events/${event._id}/register`;
+
+    const registrationResponse = await request(app)
+      .post(registrationUrl)
+      .set("Authorization", `Bearer ${studentToken}`);
+
+    assert.equal(registrationResponse.status, 201);
+
+    const cancellationResponse = await request(app)
+      .delete(registrationUrl)
+      .set("Authorization", `Bearer ${studentToken}`);
+
+    assert.equal(cancellationResponse.status, 409);
+
+    assert.deepEqual(cancellationResponse.body, {
+      success: false,
+      message: "Event cancellation is closed",
+    });
+
+    const savedRegistration = await Registration.findOne({
+      student: student._id,
+      event: event._id,
+    });
+
+    assert.ok(savedRegistration);
+
+    const updatedEvent = await Event.findById(event._id);
+
+    assert.ok(updatedEvent);
+    assert.equal(updatedEvent.registeredCount, 1);
+
+    const registrationCount = await Registration.countDocuments({
+      event: event._id,
+    });
+
+    assert.equal(registrationCount, 1);
+  } finally {
+    if (event?._id) {
+      await Registration.deleteMany({ event: event._id });
+      await Event.deleteOne({ _id: event._id });
+    }
+
+    if (student?._id) {
+      await User.deleteOne({ _id: student._id });
+    }
+  }
+});
+
+test("should prevent a student from cancelling another student's registration", async () => {
+  let studentA;
+  let studentB;
+  let event;
+
+  try {
+    studentA = await User.create({
+      name: "Cancellation Ownership Student A",
+      email: `cancel-owner-a-${new mongoose.Types.ObjectId()}@example.com`,
+      passwordHash: "test-placeholder-hash",
+      role: "student",
+      isActive: true,
+    });
+
+    studentB = await User.create({
+      name: "Cancellation Ownership Student B",
+      email: `cancel-owner-b-${new mongoose.Types.ObjectId()}@example.com`,
+      passwordHash: "test-placeholder-hash",
+      role: "student",
+      isActive: true,
+    });
+
+    event = await Event.create({
+      title: "Registration Ownership Test",
+      description: "Testing cancellation registration ownership",
+      organizer: new mongoose.Types.ObjectId(),
+      startDate: new Date(Date.now() + 60 * 60 * 1000),
+      endDate: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      capacity: 2,
+      status: "approved",
+    });
+
+    const tokenA = jwt.sign(
+      { sub: studentA._id.toString() },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "10m",
+      },
+    );
+
+    const tokenB = jwt.sign(
+      { sub: studentB._id.toString() },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "10m",
+      },
+    );
+
+    const registrationUrl = `/api/v1/events/${event._id}/register`;
+
+    const registrationResponse = await request(app)
+      .post(registrationUrl)
+      .set("Authorization", `Bearer ${tokenA}`);
+
+    assert.equal(registrationResponse.status, 201);
+
+    const cancellationResponse = await request(app)
+      .delete(registrationUrl)
+      .set("Authorization", `Bearer ${tokenB}`);
+
+    assert.equal(cancellationResponse.status, 404);
+
+    assert.deepEqual(cancellationResponse.body, {
+      success: false,
+      message: "Registration not found",
+    });
+
+    const registrationA = await Registration.findOne({
+      student: studentA._id,
+      event: event._id,
+    });
+
+    assert.ok(registrationA);
+
+    assert.equal(
+      registrationA._id.toString(),
+      registrationResponse.body.data._id,
+    );
+
+    const registrationB = await Registration.findOne({
+      student: studentB._id,
+      event: event._id,
+    });
+
+    assert.equal(registrationB, null);
+
+    const updatedEvent = await Event.findById(event._id);
+
+    assert.ok(updatedEvent);
+    assert.equal(updatedEvent.registeredCount, 1);
+
+    const registrationCount = await Registration.countDocuments({
+      event: event._id,
+    });
+
+    assert.equal(registrationCount, 1);
+  } finally {
+    if (event?._id) {
+      await Registration.deleteMany({ event: event._id });
+      await Event.deleteOne({ _id: event._id });
+    }
+
+    if (studentA?._id) {
+      await User.deleteOne({ _id: studentA._id });
+    }
+
+    if (studentB?._id) {
+      await User.deleteOne({ _id: studentB._id });
+    }
+  }
+});

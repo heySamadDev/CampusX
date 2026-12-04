@@ -19,3 +19,15 @@ export const findRegistration = (studentId, eventId) => {
 export const countEventRegistrations = (eventId) => {
   return Registration.countDocuments({ event: eventId });
 };
+
+export const deleteRegistration = (studentId, eventId, session) => {
+  return Registration.findOneAndDelete(
+    {
+      student: studentId,
+      event: eventId,
+    },
+    {
+      session,
+    },
+  );
+};
