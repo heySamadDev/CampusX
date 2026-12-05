@@ -31,3 +31,9 @@ export const deleteRegistration = (studentId, eventId, session) => {
     },
   );
 };
+
+export const findRegistrationsByStudent = (studentId) => {
+  return Registration.find({
+    student: studentId,
+  }).populate("event", "title startDate endDate");
+};

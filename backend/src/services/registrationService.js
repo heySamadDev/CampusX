@@ -8,6 +8,7 @@ import {
   findRegistration,
   createRegistration,
   deleteRegistration,
+  findRegistrationsByStudent,
 } from "../repositories/registrationRepository.js";
 import mongoose from "mongoose";
 
@@ -94,4 +95,8 @@ export const cancelRegistrationService = async (studentId, eventId) => {
 
     return deletedRegistration;
   });
+};
+
+export const getMyRegistrationsService = (studentId) => {
+  return findRegistrationsByStudent(studentId);
 };

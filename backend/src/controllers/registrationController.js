@@ -1,6 +1,7 @@
 import {
   registerForEventService,
   cancelRegistrationService,
+  getMyRegistrationsService,
 } from "../services/registrationService.js";
 import ApiResponse from "../utils/ApiResponse.js";
 
@@ -35,6 +36,21 @@ export const cancelRegistrationController = async (req, res) => {
       new ApiResponse(
         cancelledRegistration,
         "Event registration cancelled successfully. Your seat has been released.",
+      ),
+    );
+};
+
+export const getMyRegistrationsController = async (req, res) => {
+  const studentId = req.user.id;
+
+  const registrations = await getMyRegistrationsService(studentId);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        registrations,
+        "Student registrations fetched successfully.",
       ),
     );
 };
