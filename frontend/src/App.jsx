@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import { getApprovedEvents } from "./services/eventApi";
 import EventCard from "./components/events/EventCard";
 import RegisterForm from "./components/auth/RegisterForm";
+import LoginForm from "./components/auth/LoginForm";
+import { getCurrentUser } from "./services/authApi";
 
 function App() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [session, setSession] = useState(null);
+
+  const [verification, setVerification] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -36,6 +42,35 @@ function App() {
     };
   }, []);
 
+  const handleLogout = () => {
+    setVerification("");
+    setSession(null);
+  };
+
+  const handleVerifySession = async () => {
+    if (!session || isVerifying) return;
+
+    setIsVerifying(true);
+    setVerification("");
+
+    try {
+      const user = await getCurrentUser(session.accessToken);
+
+      if (
+        user.id !== session.safeUser.id ||
+        user.role !== session.safeUser.role
+      ) {
+        throw new Error("User information mismatch");
+      }
+
+      setVerification(`Backend verified your ${user.role} account.`);
+    } catch {
+      setVerification("Session verification failed.");
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   return (
     <main className="mx-auto max-w-4xl p-6">
       <h1 className="text-4xl font-bold text-blue-600">CampusX</h1>
@@ -60,6 +95,39 @@ function App() {
         </div>
       )}
       <RegisterForm />
+
+      {session ? (
+        <div className="space-y-4">
+          <p role="status" className="text-green-700">
+            Signed in as {session.safeUser.name} ({session.safeUser.role})
+          </p>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700"
+          >
+            Logout
+          </button>
+
+          <button
+            type="button"
+            onClick={handleVerifySession}
+            disabled={isVerifying}
+            className="ml-3 rounded-md bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50"
+          >
+            {isVerifying ? "Verifying..." : "Verify Session"}
+          </button>
+
+          {verification && (
+            <p role="status" className="mt-3 text-sm">
+              {verification}
+            </p>
+          )}
+        </div>
+      ) : (
+        <LoginForm onLogin={setSession} />
+      )}
     </main>
   );
 }
