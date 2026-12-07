@@ -4,8 +4,12 @@ import EventCard from "./components/events/EventCard";
 import RegisterForm from "./components/auth/RegisterForm";
 import LoginForm from "./components/auth/LoginForm";
 import { getCurrentUser } from "./services/authApi";
+import { useDispatch, useSelector } from "react-redux";
+import { setUser, clearUser } from "./features/auth/authSlice";
 
 function App() {
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.auth.user);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,31 +48,35 @@ function App() {
 
   const handleLogout = () => {
     setVerification("");
+    dispatch(clearUser());
     setSession(null);
   };
 
   const handleVerifySession = async () => {
-    if (!session || isVerifying) return;
+    if (!session || !user || isVerifying) return;
 
     setIsVerifying(true);
     setVerification("");
 
     try {
-      const user = await getCurrentUser(session.accessToken);
+      const verifiedUser = await getCurrentUser(session.accessToken);
 
-      if (
-        user.id !== session.safeUser.id ||
-        user.role !== session.safeUser.role
-      ) {
+      if (verifiedUser.id !== user.id || verifiedUser.role !== user.role) {
         throw new Error("User information mismatch");
       }
 
-      setVerification(`Backend verified your ${user.role} account.`);
+      setVerification(`Backend verified your ${verifiedUser.role} account.`);
     } catch {
       setVerification("Session verification failed.");
     } finally {
       setIsVerifying(false);
     }
+  };
+
+  const handleLogin = ({ safeUser, accessToken }) => {
+    dispatch(setUser(safeUser));
+
+    setSession({ accessToken });
   };
 
   return (
@@ -99,7 +107,7 @@ function App() {
       {session ? (
         <div className="space-y-4">
           <p role="status" className="text-green-700">
-            Signed in as {session.safeUser.name} ({session.safeUser.role})
+            Signed in as {user.name} ({user.role})
           </p>
 
           <button
@@ -126,7 +134,7 @@ function App() {
           )}
         </div>
       ) : (
-        <LoginForm onLogin={setSession} />
+        <LoginForm onLogin={handleLogin} />
       )}
     </main>
   );
