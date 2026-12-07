@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getApprovedEvents } from "./services/eventApi";
 import EventCard from "./components/events/EventCard";
+import RegisterForm from "./components/auth/RegisterForm";
 
 function App() {
   const [events, setEvents] = useState([]);
@@ -58,6 +59,7 @@ function App() {
           ))}
         </div>
       )}
+      <RegisterForm />
     </main>
   );
 }
