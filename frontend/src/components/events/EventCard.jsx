@@ -1,4 +1,4 @@
-function EventCard({ event }) {
+function EventCard({ event, onRegister, isRegistering = false }) {
   return (
     <article className="rounded-lg border border-gray-200 p-5 shadow-sm">
       <h3 className="text-xl font-semibold text-gray-900">{event.title}</h3>
@@ -18,6 +18,17 @@ function EventCard({ event }) {
       <p className="mt-2 text-sm text-gray-500">
         Maximum capacity: {event.capacity}
       </p>
+
+      {onRegister && (
+        <button
+          type="button"
+          onClick={() => onRegister(event._id)}
+          disabled={isRegistering}
+          className="mt-4 rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isRegistering ? "Registering..." : "Register"}
+        </button>
+      )}
     </article>
   );
 }
