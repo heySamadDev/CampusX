@@ -1,16 +1,12 @@
 import { useEffect, useState } from "react";
 import { getMyRegistrations } from "../services/RegistrationApi";
 
-export function useMyRegistrations(accessToken, role) {
+export function useMyRegistrations() {
   const [registrations, setRegistrations] = useState([]);
   const [registrationsLoading, setRegistrationsLoading] = useState(false);
   const [registrationsError, setRegistrationsError] = useState("");
 
   useEffect(() => {
-    if (!accessToken || role !== "student") {
-      return;
-    }
-
     let ignore = false;
 
     const fetchRegistrations = async () => {
@@ -18,7 +14,7 @@ export function useMyRegistrations(accessToken, role) {
       setRegistrationsError("");
 
       try {
-        const data = await getMyRegistrations(accessToken);
+        const data = await getMyRegistrations();
 
         if (!Array.isArray(data)) {
           throw new Error("Invalid registrations response");
@@ -43,7 +39,7 @@ export function useMyRegistrations(accessToken, role) {
     return () => {
       ignore = true;
     };
-  }, [accessToken, role]);
+  }, []);
 
   return {
     registrations,

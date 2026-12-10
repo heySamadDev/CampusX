@@ -3,10 +3,14 @@ import authRoutes from "./routes/authRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 import eventRoutes from "./routes/eventRoutes.js";
 import registrationRoutes from "./routes/registrationRoutes.js";
+import cookieParser from "cookie-parser";
+import { requireCsrfHeader } from "./middleware/requireCsrfHeader.js";
 
 const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
+app.use(requireCsrfHeader);
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/events", eventRoutes);

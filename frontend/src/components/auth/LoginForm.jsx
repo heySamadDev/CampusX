@@ -26,9 +26,9 @@ function LoginForm({ onLogin }) {
     setIsSubmitting(true);
 
     try {
-      const { safeUser, accessToken } = await loginUser(credentials);
+      const { safeUser } = await loginUser(credentials);
 
-      if (!safeUser || !accessToken) {
+      if (!safeUser) {
         throw new Error("Invalid login response");
       }
 
@@ -37,7 +37,7 @@ function LoginForm({ onLogin }) {
         password: "",
       }));
 
-      onLogin({ safeUser, accessToken });
+      onLogin({ safeUser });
     } catch (err) {
       setError(
         err.response?.data?.message || "Login failed. Please try again.",

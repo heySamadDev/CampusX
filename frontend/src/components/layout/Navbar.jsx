@@ -1,17 +1,36 @@
 import { Link, useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { clearUser } from "../../features/auth/authSlice";
+import { useState } from "react";
+import { logoutUser } from "../../services/authApi";
 
 function Navbar() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { user, accessToken } = useSelector((state) => state.auth);
-  const isAuthenticated = Boolean(user && accessToken);
+  const { user, status } = useSelector((state) => state.auth);
 
-  function handleLogout() {
-    dispatch(clearUser());
-    navigate("/", { replace: true });
+  const isAuthenticated = status === "authenticated" && Boolean(user);
+
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+
+  async function handleLogout() {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      await logoutUser();
+
+      dispatch(clearUser());
+      navigate("/", { replace: true });
+    } catch {
+      setLogoutError("Logout failed. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -41,9 +60,10 @@ function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-md bg-red-600 px-3 py-2 text-sm text-white"
+                disabled={loggingOut}
+                className="rounded-md bg-red-600 px-3 py-2 text-sm text-white disabled:opacity-50"
               >
-                Logout
+                {loggingOut ? "Logging out..." : "Logout"}
               </button>
             </>
           ) : (
@@ -59,6 +79,11 @@ function Navbar() {
           )}
         </div>
       </nav>
+      {logoutError && (
+        <p role="alert" className="pb-3 text-center text-sm text-red-600">
+          {logoutError}
+        </p>
+      )}
     </header>
   );
 }

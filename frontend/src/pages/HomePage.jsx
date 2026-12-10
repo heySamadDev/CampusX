@@ -5,13 +5,13 @@ import { useEventRegistration } from "../hooks/useEventRegistration";
 
 function HomePage() {
   const { events, loading, error } = useApprovedEvents();
-  const { user, accessToken } = useSelector((state) => state.auth);
+  const { user, status } = useSelector((state) => state.auth);
   const {
     handleRegister,
     registeringEventId,
     registrationMessage,
     registrationError,
-  } = useEventRegistration(accessToken, user?.role);
+  } = useEventRegistration(user?.role);
 
   return (
     <main className="mx-auto max-w-4xl p-6">
@@ -36,7 +36,7 @@ function HomePage() {
               key={event._id}
               event={event}
               onRegister={
-                accessToken && user?.role === "student"
+                status === "authenticated" && user?.role === "student"
                   ? handleRegister
                   : undefined
               }

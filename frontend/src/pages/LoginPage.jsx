@@ -1,14 +1,14 @@
 import { Link, useNavigate } from "react-router";
 import LoginForm from "../components/auth/LoginForm";
-import { setCredentials } from "../features/auth/authSlice";
+import { restoreSession } from "../features/auth/authSlice";
 import { useDispatch } from "react-redux";
 
 function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  function handleLogin({ safeUser, accessToken }) {
-    dispatch(setCredentials({ safeUser, accessToken }));
+  function handleLogin({ safeUser }) {
+    dispatch(restoreSession(safeUser));
 
     navigate("/", { replace: true });
   }

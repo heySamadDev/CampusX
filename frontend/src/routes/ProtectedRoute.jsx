@@ -1,10 +1,15 @@
 import { Navigate, Outlet } from "react-router";
 import { useSelector } from "react-redux";
+import PageLoader from "../components/common/PageLoader";
 
 function ProtectedRoute({ requiredRole }) {
-  const { user, accessToken } = useSelector((state) => state.auth);
+  const { user, status } = useSelector((state) => state.auth);
 
-  if (!user || !accessToken) {
+  if (status === "checking") {
+    return <PageLoader />;
+  }
+
+  if (status !== "authenticated" || !user) {
     return <Navigate to="/login" replace />;
   }
 

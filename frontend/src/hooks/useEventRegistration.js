@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { registerForEvent } from "../services/RegistrationApi";
 
-export function useEventRegistration(accessToken, role) {
+export function useEventRegistration(role) {
   const [registeringEventId, setRegisteringEventId] = useState(null);
   const [registrationMessage, setRegistrationMessage] = useState("");
   const [registrationError, setRegistrationError] = useState("");
 
   async function handleRegister(eventId) {
-    if (!accessToken || role !== "student" || registeringEventId) {
+    if (role !== "student" || registeringEventId) {
       return;
     }
 
@@ -16,7 +16,7 @@ export function useEventRegistration(accessToken, role) {
     setRegistrationError("");
 
     try {
-      await registerForEvent(eventId, accessToken);
+      await registerForEvent(eventId);
 
       setRegistrationMessage(
         "Event registration confirmed. Your seat has been reserved.",

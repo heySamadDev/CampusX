@@ -97,7 +97,9 @@ const createToken = (user) => {
 const registerStudent = async (token, event) => {
   const response = await request(app)
     .post(`/api/v1/events/${event._id}/register`)
-    .set("Authorization", `Bearer ${token}`);
+    .set("Cookie", `campusx_session=${token}`)
+    .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+    .set("X-CampusX-CSRF", "1");
 
   assert.equal(response.status, 201);
 
@@ -121,7 +123,7 @@ test("should reject organizer access to My Registrations", async () => {
 
   const response = await request(app)
     .get(endpoint)
-    .set("Authorization", `Bearer ${organizerToken}`);
+    .set("Cookie", `campusx_session=${organizerToken}`);
 
   assert.equal(response.status, 403);
 
@@ -137,7 +139,7 @@ test("should return an empty array when student has no registrations", async () 
 
   const response = await request(app)
     .get(endpoint)
-    .set("Authorization", `Bearer ${studentToken}`);
+    .set("Cookie", `campusx_session=${studentToken}`);
 
   assert.equal(response.status, 200);
 
@@ -166,7 +168,7 @@ test("should return only authenticated student's registrations with event detail
 
   const responseA = await request(app)
     .get(endpoint)
-    .set("Authorization", `Bearer ${tokenA}`);
+    .set("Cookie", `campusx_session=${tokenA}`);
 
   assert.equal(responseA.status, 200);
   assert.equal(responseA.body.data.length, 2);
@@ -220,7 +222,7 @@ test("should return only authenticated student's registrations with event detail
 
   const responseB = await request(app)
     .get(endpoint)
-    .set("Authorization", `Bearer ${tokenB}`);
+    .set("Cookie", `campusx_session=${tokenB}`);
 
   assert.equal(responseB.status, 200);
   assert.equal(responseB.body.data.length, 1);
@@ -239,20 +241,22 @@ test("should exclude cancelled registrations from My Registrations", async () =>
 
   const beforeCancellation = await request(app)
     .get(endpoint)
-    .set("Authorization", `Bearer ${token}`);
+    .set("Cookie", `campusx_session=${token}`);
 
   assert.equal(beforeCancellation.status, 200);
   assert.equal(beforeCancellation.body.data.length, 1);
 
   const cancellationResponse = await request(app)
     .delete(`/api/v1/events/${event._id}/register`)
-    .set("Authorization", `Bearer ${token}`);
+    .set("Cookie", `campusx_session=${token}`)
+    .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+    .set("X-CampusX-CSRF", "1");
 
   assert.equal(cancellationResponse.status, 200);
 
   const afterCancellation = await request(app)
     .get(endpoint)
-    .set("Authorization", `Bearer ${token}`);
+    .set("Cookie", `campusx_session=${token}`);
 
   assert.equal(afterCancellation.status, 200);
   assert.deepEqual(afterCancellation.body.data, []);

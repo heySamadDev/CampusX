@@ -65,7 +65,9 @@ test("should reject organizer registration with 403", async () => {
 
     const response = await request(app)
       .post("/api/v1/events/507f1f77bcf86cd799439011/register")
-      .set("Authorization", `Bearer ${organizerToken}`);
+      .set("Cookie", `campusx_session=${organizerToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(response.status, 403);
 
@@ -116,7 +118,9 @@ test("should register an authenticated student with 201", async () => {
 
     const response = await request(app)
       .post(`/api/v1/events/${event._id}/register`)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(response.status, 201);
 
@@ -126,7 +130,6 @@ test("should register an authenticated student with 201", async () => {
     );
 
     assert.equal(response.body.data.student, student._id.toString());
-
     assert.equal(response.body.data.event, event._id.toString());
 
     const savedRegistration = await Registration.findOne({
@@ -196,13 +199,17 @@ test("should reject duplicate student registration with 409", async () => {
 
     const firstResponse = await request(app)
       .post(registrationUrl)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(firstResponse.status, 201);
 
     const secondResponse = await request(app)
       .post(registrationUrl)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(secondResponse.status, 409);
 
@@ -290,13 +297,17 @@ test("should reject registration when event capacity is full", async () => {
 
     const firstResponse = await request(app)
       .post(registrationUrl)
-      .set("Authorization", `Bearer ${studentAToken}`);
+      .set("Cookie", `campusx_session=${studentAToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(firstResponse.status, 201);
 
     const secondResponse = await request(app)
       .post(registrationUrl)
-      .set("Authorization", `Bearer ${studentBToken}`);
+      .set("Cookie", `campusx_session=${studentBToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(secondResponse.status, 409);
 
@@ -403,11 +414,15 @@ test("should prevent overbooking during concurrent HTTP registrations", async ()
     const [responseA, responseB] = await Promise.all([
       request(app)
         .post(registrationUrl)
-        .set("Authorization", `Bearer ${tokenA}`),
+        .set("Cookie", `campusx_session=${tokenA}`)
+        .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+        .set("X-CampusX-CSRF", "1"),
 
       request(app)
         .post(registrationUrl)
-        .set("Authorization", `Bearer ${tokenB}`),
+        .set("Cookie", `campusx_session=${tokenB}`)
+        .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+        .set("X-CampusX-CSRF", "1"),
     ]);
 
     const statuses = [responseA.status, responseB.status].sort((a, b) => a - b);
@@ -491,7 +506,9 @@ test("should reject organizer cancellation with 403", async () => {
 
     const response = await request(app)
       .delete("/api/v1/events/507f1f77bcf86cd799439011/register")
-      .set("Authorization", `Bearer ${organizerToken}`);
+      .set("Cookie", `campusx_session=${organizerToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(response.status, 403);
 
@@ -544,7 +561,9 @@ test("should cancel student registration and reject a second cancellation", asyn
 
     const registrationResponse = await request(app)
       .post(registrationUrl)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(registrationResponse.status, 201);
 
@@ -555,7 +574,9 @@ test("should cancel student registration and reject a second cancellation", asyn
 
     const cancellationResponse = await request(app)
       .delete(registrationUrl)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(cancellationResponse.status, 200);
 
@@ -589,7 +610,9 @@ test("should cancel student registration and reject a second cancellation", asyn
 
     const secondCancellationResponse = await request(app)
       .delete(registrationUrl)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(secondCancellationResponse.status, 404);
 
@@ -656,13 +679,17 @@ test("should reject cancellation after event has started with 409", async () => 
 
     const registrationResponse = await request(app)
       .post(registrationUrl)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(registrationResponse.status, 201);
 
     const cancellationResponse = await request(app)
       .delete(registrationUrl)
-      .set("Authorization", `Bearer ${studentToken}`);
+      .set("Cookie", `campusx_session=${studentToken}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(cancellationResponse.status, 409);
 
@@ -754,13 +781,17 @@ test("should prevent a student from cancelling another student's registration", 
 
     const registrationResponse = await request(app)
       .post(registrationUrl)
-      .set("Authorization", `Bearer ${tokenA}`);
+      .set("Cookie", `campusx_session=${tokenA}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(registrationResponse.status, 201);
 
     const cancellationResponse = await request(app)
       .delete(registrationUrl)
-      .set("Authorization", `Bearer ${tokenB}`);
+      .set("Cookie", `campusx_session=${tokenB}`)
+      .set("Origin", process.env.CAMPUSX_FRONTEND_ORIGIN)
+      .set("X-CampusX-CSRF", "1");
 
     assert.equal(cancellationResponse.status, 404);
 

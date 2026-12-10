@@ -3,15 +3,9 @@ import jwt from "jsonwebtoken";
 import { findUserById } from "../repositories/userRepository.js";
 
 export const authenticate = async (req, res, next) => {
-  const authHeader = req.headers.authorization;
+  const token = req.cookies?.campusx_session;
 
-  if (typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
-    return next(new AppError(401, "Authentication required"));
-  }
-
-  const token = authHeader.slice(7).trim();
-
-  if (token.length === 0) {
+  if (typeof token !== "string" || token.trim().length === 0) {
     return next(new AppError(401, "Authentication required"));
   }
 
@@ -21,7 +15,7 @@ export const authenticate = async (req, res, next) => {
     payload = jwt.verify(token, process.env.JWT_SECRET, {
       algorithms: ["HS256"],
     });
-  } catch (error) {
+  } catch {
     return next(new AppError(401, "Invalid or expired token"));
   }
 
@@ -44,6 +38,8 @@ export const authenticate = async (req, res, next) => {
 
   req.user = {
     id: user._id.toString(),
+    name: user.name,
+    email: user.email,
     role: user.role,
   };
 
