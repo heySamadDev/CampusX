@@ -15,3 +15,13 @@ export const getMyRegistrations = async () => {
 
   return response.data.data;
 };
+
+export const cancelEventRegistration = async (eventId) => {
+  const response = await api.delete(`/events/${eventId}/register`, {
+    headers: {
+      "X-CampusX-CSRF": "1",
+    },
+  });
+
+  return response.data.data;
+};
