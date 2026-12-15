@@ -32,8 +32,23 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isBootstrapAdmin: {
+      type: Boolean,
+      default: false,
+      select: false,
+    },
   },
   { timestamps: true },
+);
+
+userSchema.index(
+  { isBootstrapAdmin: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      isBootstrapAdmin: true,
+    },
+  },
 );
 
 export const User = mongoose.model("User", userSchema);

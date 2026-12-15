@@ -5,6 +5,7 @@ import eventRoutes from "./routes/eventRoutes.js";
 import registrationRoutes from "./routes/registrationRoutes.js";
 import cookieParser from "cookie-parser";
 import { requireCsrfHeader } from "./middleware/requireCsrfHeader.js";
+import organizerApplicationRoutes from "./routes/organizerApplicationRoutes.js";
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use(requireCsrfHeader);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/events", eventRoutes);
 app.use("/api/v1/registrations", registrationRoutes);
+app.use("/api/v1/organizer-applications", organizerApplicationRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

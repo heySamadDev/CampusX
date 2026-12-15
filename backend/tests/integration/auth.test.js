@@ -227,3 +227,28 @@ test("POST /api/v1/auth/login allows trusted origin with existing cookie", async
   assert.equal(response.status, 401);
   assert.equal(response.body.message, "Invalid email or password");
 });
+
+test("POST /api/v1/auth/register prevents role escalation", async () => {
+  for (const attemptedRole of ["organizer", "admin"]) {
+    const email = `role-test-${new mongoose.Types.ObjectId()}@example.com`;
+
+    try {
+      const response = await request(app).post("/api/v1/auth/register").send({
+        name: "Role Security Test",
+        email,
+        password: "SecurePassword123!",
+        role: attemptedRole,
+      });
+
+      assert.equal(response.status, 201);
+      assert.equal(response.body.data.role, "student");
+
+      const savedUser = await User.findOne({ email });
+
+      assert.ok(savedUser);
+      assert.equal(savedUser.role, "student");
+    } finally {
+      await User.deleteOne({ email });
+    }
+  }
+});

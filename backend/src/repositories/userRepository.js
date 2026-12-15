@@ -15,3 +15,23 @@ export const findUserByEmailWithPassword = (email) => {
 export const findUserById = (userId) => {
   return User.findById(userId);
 };
+
+export const promoteStudentToOrganizer = async (userId, session) => {
+  return User.findOneAndUpdate(
+    {
+      _id: userId,
+      role: "student",
+      isActive: true,
+    },
+    {
+      $set: {
+        role: "organizer",
+      },
+    },
+    {
+      returnDocument: "after",
+      runValidators: true,
+      session,
+    },
+  );
+};
