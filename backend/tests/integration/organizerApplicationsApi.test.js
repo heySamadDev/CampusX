@@ -1454,3 +1454,133 @@ test("should block admin review requests from untrusted origins", async () => {
     }
   }
 });
+
+test("should allow a student to retrieve their organizer application", async () => {
+  let student;
+
+  try {
+    student = await User.create({
+      name: "Application Status Student",
+      email: `status-student-${new mongoose.Types.ObjectId()}@example.com`,
+      passwordHash: "test-placeholder-hash",
+      role: "student",
+      isActive: true,
+    });
+
+    const application = await OrganizerApplication.create({
+      user: student._id,
+      reason: "I want to organize technical workshops.",
+      status: "pending",
+    });
+
+    const studentToken = jwt.sign(
+      { sub: student._id.toString() },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "10m",
+      },
+    );
+
+    const response = await request(app)
+      .get(`${endpoint}/me`)
+      .set("Cookie", `campusx_session=${studentToken}`);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+
+    assert.equal(
+      response.body.message,
+      "Organizer application fetched successfully",
+    );
+
+    assert.ok(response.body.data);
+
+    assert.equal(response.body.data._id, application._id.toString());
+
+    assert.equal(response.body.data.user, student._id.toString());
+
+    assert.equal(response.body.data.status, "pending");
+
+    assert.equal(
+      response.body.data.reason,
+      "I want to organize technical workshops.",
+    );
+
+    const savedStudent = await User.findById(student._id);
+
+    assert.ok(savedStudent);
+    assert.equal(savedStudent.role, "student");
+  } finally {
+    if (student?._id) {
+      await OrganizerApplication.deleteMany({
+        user: student._id,
+      });
+
+      await User.deleteOne({
+        _id: student._id,
+      });
+    }
+  }
+});
+
+test("should return null when student has no organizer application", async () => {
+  let student;
+
+  try {
+    student = await User.create({
+      name: "Student Without Application",
+      email: `no-application-${new mongoose.Types.ObjectId()}@example.com`,
+      passwordHash: "test-placeholder-hash",
+      role: "student",
+      isActive: true,
+    });
+
+    const studentToken = jwt.sign(
+      { sub: student._id.toString() },
+      process.env.JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: "10m",
+      },
+    );
+
+    const response = await request(app)
+      .get(`${endpoint}/me`)
+      .set("Cookie", `campusx_session=${studentToken}`);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+
+    assert.equal(
+      response.body.message,
+      "Organizer application fetched successfully",
+    );
+
+    assert.equal(response.body.data, null);
+
+    const applicationCount = await OrganizerApplication.countDocuments({
+      user: student._id,
+    });
+
+    assert.equal(applicationCount, 0);
+
+    const savedStudent = await User.findById(student._id);
+
+    assert.ok(savedStudent);
+    assert.equal(savedStudent.role, "student");
+  } finally {
+    if (student?._id) {
+      await User.deleteOne({
+        _id: student._id,
+      });
+    }
+  }
+});
+
+test("GET /api/v1/organizer-applications/me rejects unauthenticated requests", async () => {
+  const response = await request(app).get(`${endpoint}/me`);
+
+  assert.equal(response.status, 401);
+  assert.equal(response.body.success, false);
+});

@@ -4,6 +4,7 @@ import {
   getPendingOrganizerApplications,
   approveOrganizerApplication,
   rejectOrganizerApplication,
+  getMyOrganizerApplication,
 } from "../services/organizerApplicationService.js";
 import ApiResponse from "../utils/ApiResponse.js";
 
@@ -83,6 +84,19 @@ export const rejectApplication = async (req, res) => {
       new ApiResponse(
         application,
         "Organizer application rejected successfully",
+      ),
+    );
+};
+
+export const getMyApplication = async (req, res) => {
+  const application = await getMyOrganizerApplication(req.user.id);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        application,
+        "Organizer application fetched successfully",
       ),
     );
 };

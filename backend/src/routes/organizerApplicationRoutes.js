@@ -9,6 +9,7 @@ import {
   getPendingApplications,
   approveApplication,
   rejectApplication,
+  getMyApplication,
 } from "../controllers/organizerApplicationController.js";
 
 const router = Router();
@@ -38,5 +39,6 @@ router.patch(
   authorizeRoles("admin"),
   rejectApplication,
 );
+router.get("/me", authenticate, getMyApplication);
 
 export default router;

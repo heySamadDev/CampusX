@@ -193,3 +193,9 @@ export const rejectOrganizerApplication = async ({
 
   return rejectedApplication;
 };
+
+export const getMyOrganizerApplication = async (userId) => {
+  const application = await findApplicationByUserId(userId);
+
+  return application;
+};
