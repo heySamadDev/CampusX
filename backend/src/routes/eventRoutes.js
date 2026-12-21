@@ -8,6 +8,7 @@ import {
   approveEventController,
   rejectEventController,
   resubmitEventController,
+  getMyEventsController,
 } from "../controllers/eventController.js";
 import {
   registerForEventController,
@@ -23,6 +24,12 @@ router.post(
   createEventController,
 );
 router.get("/", getApprovedEventsController);
+router.get(
+  "/mine",
+  authenticate,
+  authorizeRoles("organizer"),
+  getMyEventsController,
+);
 router.get(
   "/pending",
   authenticate,

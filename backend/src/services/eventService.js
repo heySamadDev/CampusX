@@ -7,6 +7,7 @@ import {
   approvePendingEvent,
   rejectPendingEvent,
   resubmitRejectedEvent,
+  findEventsByOrganizer,
 } from "../repositories/eventRepository.js";
 
 const validateEventFields = (eventData) => {
@@ -187,4 +188,10 @@ export const resubmitEventService = async (eventId, organizerId, eventData) => {
   }
 
   return updatedEvent;
+};
+
+export const getMyEventsService = async (organizerId) => {
+  const events = await findEventsByOrganizer(organizerId);
+
+  return events;
 };

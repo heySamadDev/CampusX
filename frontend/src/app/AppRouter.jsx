@@ -16,6 +16,12 @@ const BecomeOrganizerPage = lazy(() => import("../pages/BecomeOrganizerPage"));
 const AdminOrganizerApplicationsPage = lazy(
   () => import("../pages/AdminOrganizerApplicationsPage"),
 );
+const OrganizerDashboardPage = lazy(
+  () => import("../pages/OrganizerDashboardPage"),
+);
+const AdminEventReviewPage = lazy(
+  () => import("../pages/AdminEventReviewPage"),
+);
 
 function AppRouter() {
   return (
@@ -44,6 +50,14 @@ function AppRouter() {
                 <Route
                   path="admin/organizer-applications"
                   element={<AdminOrganizerApplicationsPage />}
+                />
+                <Route path="admin/events" element={<AdminEventReviewPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute requiredRole="organizer" />}>
+                <Route
+                  path="organizer/dashboard"
+                  element={<OrganizerDashboardPage />}
                 />
               </Route>
             </Route>

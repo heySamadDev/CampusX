@@ -115,3 +115,11 @@ export const releaseEventSeat = (eventId, session) => {
     },
   );
 };
+
+export const findEventsByOrganizer = (organizerId) => {
+  return Event.find({
+    organizer: organizerId,
+  }).sort({
+    createdAt: -1,
+  });
+};

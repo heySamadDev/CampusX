@@ -6,6 +6,7 @@ import {
   approveEventService,
   rejectEventService,
   resubmitEventService,
+  getMyEventsService,
 } from "../services/eventService.js";
 
 export const createEventController = async (req, res) => {
@@ -66,4 +67,12 @@ export const resubmitEventController = async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(data, "Event resubmitted for approval"));
+};
+
+export const getMyEventsController = async (req, res) => {
+  const events = await getMyEventsService(req.user.id);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(events, "Organizer events fetched successfully"));
 };
