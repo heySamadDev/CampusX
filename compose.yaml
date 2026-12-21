@@ -1,0 +1,29 @@
+name: campusx
+
+services:
+  api:
+    build:
+      context: ./backend
+    image: campusx-backend:1.0
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      NODE_ENV: development
+      MONGO_URI: mongodb://host.docker.internal:27017/?directConnection=true
+      CAMPUSX_FRONTEND_ORIGIN: http://localhost:8080
+
+    expose:
+      - "4000"
+
+  web:
+    build:
+      context: ./frontend
+    image: campusx-frontend:1.0
+
+    depends_on:
+      - api
+
+    ports:
+      - "127.0.0.1:8080:80"

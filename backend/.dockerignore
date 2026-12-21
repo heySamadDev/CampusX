@@ -1,0 +1,22 @@
+# Local dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Tests and coverage
+tests/
+coverage/
+
+# Git files
+.git/
+.gitignore
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor files
+.vscode/
+.idea/
