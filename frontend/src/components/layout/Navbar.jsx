@@ -47,12 +47,48 @@ function Navbar() {
           {isAuthenticated ? (
             <>
               {user.role === "student" && (
+                <>
+                  <Link
+                    to="/my-registrations"
+                    className="text-sm hover:text-blue-600"
+                  >
+                    My Registrations
+                  </Link>
+
+                  <Link
+                    to="/become-organizer"
+                    className="text-sm hover:text-blue-600"
+                  >
+                    Become Organizer
+                  </Link>
+                </>
+              )}
+
+              {user.role === "organizer" && (
                 <Link
-                  to="/my-registrations"
+                  to="/organizer/dashboard"
                   className="text-sm hover:text-blue-600"
                 >
-                  My Registrations
+                  Organizer Dashboard
                 </Link>
+              )}
+
+              {user.role === "admin" && (
+                <>
+                  <Link
+                    to="/admin/organizer-applications"
+                    className="text-sm hover:text-blue-600"
+                  >
+                    Organizer Applications
+                  </Link>
+
+                  <Link
+                    to="/admin/events"
+                    className="text-sm hover:text-blue-600"
+                  >
+                    Event Reviews
+                  </Link>
+                </>
               )}
 
               <span className="text-sm text-gray-600">{user.name}</span>
