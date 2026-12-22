@@ -132,3 +132,17 @@ jobs:
       - name: Run backend integration tests
         working-directory: backend
         run: npm run test:integration
+
+  docker-build:
+    name: Docker Image Builds
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build backend Docker image
+        run: docker build -t campusx-backend:ci ./backend
+
+      - name: Build frontend Docker image
+        run: docker build -t campusx-frontend:ci ./frontend
