@@ -252,3 +252,92 @@ test("POST /api/v1/auth/register prevents role escalation", async () => {
     }
   }
 });
+
+test("POST /api/v1/auth/login rejects disabled accounts", async () => {
+  const email = `disabled-${new mongoose.Types.ObjectId()}@example.com`;
+  const password = "SecurePassword123!";
+
+  try {
+    const registerResponse = await request(app)
+      .post("/api/v1/auth/register")
+      .send({
+        name: "Disabled Account Test",
+        email,
+        password,
+      });
+
+    assert.equal(registerResponse.status, 201);
+
+    const updateResult = await User.updateOne(
+      { email },
+      { $set: { isActive: false } },
+    );
+
+    assert.equal(updateResult.modifiedCount, 1);
+
+    const loginResponse = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "http://localhost:5173")
+      .send({ email, password });
+
+    assert.equal(loginResponse.status, 403);
+    assert.equal(loginResponse.body.message, "Account is disabled");
+
+    const sessionCookie = loginResponse.headers["set-cookie"]?.find((cookie) =>
+      cookie.startsWith("campusx_session="),
+    );
+
+    assert.equal(
+      sessionCookie,
+      undefined,
+      "Disabled accounts must not receive a session cookie",
+    );
+  } finally {
+    await User.deleteOne({ email });
+  }
+});
+
+test("POST /api/v1/auth/login rejects passwords exceeding 72 bytes", async () => {
+  const email = `password-limit-${new mongoose.Types.ObjectId()}@example.com`;
+
+  const password = "a".repeat(72);
+  const oversizedPassword = password + "extra";
+
+  try {
+    const registerResponse = await request(app)
+      .post("/api/v1/auth/register")
+      .send({
+        name: "Password Limit Test",
+        email,
+        password,
+      });
+
+    assert.equal(registerResponse.status, 201);
+
+    const loginResponse = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        email,
+        password: oversizedPassword,
+      });
+
+    assert.equal(loginResponse.status, 400);
+    assert.equal(
+      loginResponse.body.message,
+      "Password must not exceed 72 bytes",
+    );
+
+    const sessionCookie = loginResponse.headers["set-cookie"]?.find((cookie) =>
+      cookie.startsWith("campusx_session="),
+    );
+
+    assert.equal(
+      sessionCookie,
+      undefined,
+      "Oversized passwords must not create a session cookie",
+    );
+  } finally {
+    await User.deleteOne({ email });
+  }
+});

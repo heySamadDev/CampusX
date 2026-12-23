@@ -108,6 +108,12 @@ export const loginUser = async (userData) => {
     throw new AppError(400, "Please provide a valid password");
   }
 
+  const passwordBytes = Buffer.byteLength(password, "utf-8");
+
+  if (passwordBytes > 72) {
+    throw new AppError(400, "Password must not exceed 72 bytes");
+  }
+
   const user = await findUserByEmailWithPassword(normalizedEmail);
 
   if (!user) {
@@ -118,6 +124,10 @@ export const loginUser = async (userData) => {
 
   if (!isMatch) {
     throw new AppError(401, "Invalid email or password");
+  }
+
+  if (!user.isActive) {
+    throw new AppError(403, "Account is disabled");
   }
 
   const safeUser = {
