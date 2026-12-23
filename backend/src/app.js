@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import express from "express";
 import authRoutes from "./routes/authRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
@@ -24,6 +25,28 @@ app.get("/health", (req, res) => {
     message: "CampusX API is running",
   });
 });
+
+
+if (process.env.SERVE_FRONTEND === "true") {
+  const frontendDist = fileURLToPath(
+    new URL("../../frontend/dist/", import.meta.url),
+  );
+
+  const frontendIndex = fileURLToPath(
+    new URL("../../frontend/dist/index.html", import.meta.url),
+  );
+
+  app.use(express.static(frontendDist));
+
+  app.get("/{*splat}", (req, res, next) => {
+    if (req.path === "/api" || req.path.startsWith("/api/")) {
+      return next();
+    }
+
+    res.sendFile(frontendIndex);
+  });
+}
+
 
 app.use(errorHandler);
 

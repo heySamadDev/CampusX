@@ -146,3 +146,6 @@ jobs:
 
       - name: Build frontend Docker image
         run: docker build -t campusx-frontend:ci ./frontend
+
+      - name: Build Render production Docker image
+        run: docker build -f Dockerfile.render -t campusx-render:ci .
